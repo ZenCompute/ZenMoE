@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.egg-info/
+*.so
+*.o
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.pt
+*.jsonl
+logs/
