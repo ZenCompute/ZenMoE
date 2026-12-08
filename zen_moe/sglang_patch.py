@@ -35,11 +35,12 @@ def patch_sglang(mode: int | None = None) -> bool:
         raise ValueError(f"ZenMoE mode must be 1 or 2, got {zen_mode}")
 
     def _patched_run_flashinfer_cutlass(
+        *,
         dispatch_output,
         quant_info,
         runner_config,
-        enable_alltoall: bool,
         output=None,
+        enable_alltoall: bool = False,
     ):
         if (
             quant_info.quant_type == "fp4"
@@ -90,11 +91,11 @@ def patch_sglang(mode: int | None = None) -> bool:
                     result, quant_info, runner_config
                 )
         return orig(
-            dispatch_output,
-            quant_info,
-            runner_config,
-            enable_alltoall,
+            dispatch_output=dispatch_output,
+            quant_info=quant_info,
+            runner_config=runner_config,
             output=output,
+            enable_alltoall=enable_alltoall,
         )
 
     mod._run_flashinfer_cutlass = _patched_run_flashinfer_cutlass
