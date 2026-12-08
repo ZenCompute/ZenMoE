@@ -25,7 +25,7 @@ and registers `moe.nvfp4_moe_zen_sm120` plus `SGLANG_SM120_NVFP4_MOE_ZEN` in `py
 | `SGLANG_SM120_NVFP4_MOE_ZEN` | `1` | Exact-W4A16 decode (`T<=16`) + dynamic per-row `W4A4-1L` fused prefill (`T>16`) — max speed |
 | `SGLANG_SM120_NVFP4_MOE_ZEN` | `2` | Exact-W4A16 decode (`T<=16`) + ZenMargin `W4A4-2L` fused prefill (`T>16`) — 10× outlier resilience |
 
-Launch `RadixArk/Qwen4-35B-A3B-NVFP4` on RTX 5090 (combine with [ZenQSA](https://github.com/wrencanfly/ZenQSA) / PR #55960 for `-24.1%` to `-29.8%` end-to-end TTFT):
+Launch `RadixArk/Qwen4-35B-A3B-NVFP4` on RTX 5090 (combine with [ZenQSA](https://github.com/ZenCompute/ZenQSA) / PR #55960 for `-24.1%` to `-29.8%` end-to-end TTFT):
 
 ```bash
 SGLANG_SM120_NVFP4_MOE_ZEN=1 \

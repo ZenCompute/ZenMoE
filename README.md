@@ -6,7 +6,7 @@ ZenMoE operates **in-place on canonical FlashInfer-CUTLASS / ModelOpt NVFP4 weig
 
 - **4.60× faster 32K MoE prefill vs Marlin** and **1.52× faster vs FlashInfer CUTLASS (`+fused_finalize`)** inside SGLang (`394.5 ms → 85.8 ms`, **`536 µs`/layer = `769 TFLOPS` end-to-end**).
 - **Zero decode regression — beats both Marlin and CUTLASS**: `bs=1` decode is **`+10.0% to +11.1%` faster than `flashinfer_cutlass`** (fixing its `-8.2% to -9.1%` decode regression) and **`+1.3% to +3.6%` faster than Marlin** (`16.1 µs` DRAM-cold at `T=1`, **17.3× vs Marlin**, **11.1× vs CUTLASS**).
-- **Combined with [ZenQSA](https://github.com/wrencanfly/ZenQSA) ([sgl-project/sglang#55960](https://github.com/sgl-project/sglang/pull/55960))**: cuts end-to-end TTFT on RTX 5090 by **`-29.8%` at 8K (`1.42×`)**, **`-27.9%` at 32K (`-470 ms`, `1.39×`)**, **`-26.5%` at 64K (`-903 ms`, `1.36×`)**, and **`-24.1%` at 128K (`-1.69 s`, `1.32×`)**, while keeping **100% Needle-in-a-Haystack (13/13, 32K–128K)** and **94.31% (1244/1319) full GSM8K** (vs `93.78%` baseline).
+- **Combined with [ZenQSA](https://github.com/ZenCompute/ZenQSA) ([sgl-project/sglang#55960](https://github.com/sgl-project/sglang/pull/55960))**: cuts end-to-end TTFT on RTX 5090 by **`-29.8%` at 8K (`1.42×`)**, **`-27.9%` at 32K (`-470 ms`, `1.39×`)**, **`-26.5%` at 64K (`-903 ms`, `1.36×`)**, and **`-24.1%` at 128K (`-1.69 s`, `1.32×`)**, while keeping **100% Needle-in-a-Haystack (13/13, 32K–128K)** and **94.31% (1244/1319) full GSM8K** (vs `93.78%` baseline).
 
 ---
 
@@ -25,7 +25,7 @@ Both regimes share the exact same canonical NVFP4 weight tensors (`w13 [256, 102
    - **Fused GEMM2 + vectorized scatter-reduce (`gemm2_reduce_kernel`)**: Accumulates directly into the BF16 output via `red.global.add.noftz.bf16x2`, eliminating `finalizeMoeRouting` and `67 MB` of FP32 intermediate staging.
    - **Dual precision modes**:
      - **Mode 1 (`mode=1`, Dynamic Per-Row `W4A4-1L`)**: Standalone Layer 0 `T=8192`: **`597.4 µs` (`690.2 TFLOPS`)** — `4.58×` vs Marlin, `2.05×` vs CUTLASS-tuned, `1.71×` vs CUTLASS+fused_finalize, `1.40×` vs `b12x_fp4`.
-     - **Mode 2 (`mode=2`, [ZenMargin](https://github.com/wrencanfly/ZenMargin) `W4A4-2L`)**: Residual 2-limb NVFP4 activation decomposition with zero extra weight copy and zero extra accumulator registers. Cuts activation quantization rel L2 error by **10×** (`13.98% → 1.34%` even under 2% 10× heavy-tail outliers) at parity with single-limb CUTLASS TTFT (`1,276 ms`) while `+11%` faster on decode.
+     - **Mode 2 (`mode=2`, [ZenMargin](https://github.com/ZenCompute/ZenMargin) `W4A4-2L`)**: Residual 2-limb NVFP4 activation decomposition with zero extra weight copy and zero extra accumulator registers. Cuts activation quantization rel L2 error by **10×** (`13.98% → 1.34%` even under 2% 10× heavy-tail outliers) at parity with single-limb CUTLASS TTFT (`1,276 ms`) while `+11%` faster on decode.
 
 ---
 
@@ -74,7 +74,7 @@ Identical server flags across all 5 runs (`--ple-offload-embedding --mem-fractio
 ### Install
 
 ```bash
-git clone https://github.com/wrencanfly/ZenMoE.git
+git clone https://github.com/ZenCompute/ZenMoE.git
 cd ZenMoE
 
 # Option A: JIT build on first call (fastest install)
@@ -148,9 +148,11 @@ See [`integrations/sglang/README.md`](integrations/sglang/README.md) for full de
 
 ## Related Projects
 
-- [**ZenQSA**](https://github.com/wrencanfly/ZenQSA) ([sgl-project/sglang#55960](https://github.com/sgl-project/sglang/pull/55960)) — companion in-place NVFP4 QSA sparse prefill CUDA kernel for Qwen4-35B-A3B on SM120/SM121 (`3.44×–3.90×` QSA speedup).
-- [**ZenMargin**](https://github.com/wrencanfly/ZenMargin) — residual two-limb NVFP4 activation decomposition enabling 10× lower quantization error on SM120 FP4 Tensor Cores.
-- [**ZenAttention**](https://github.com/wrencanfly/ZenAttention) — SM120 FP8-f16acc attention and rounded-P softmax normalization.
+Part of [**ZenCompute**](https://github.com/ZenCompute) — *hardware × model co-design*:
+- [**ZenQwen-4**](https://github.com/ZenCompute/ZenQwen-4) — one-command RTX 5090 SGLang accelerator uniting ZenQSA + ZenMoE (`1.34×–1.44×` TTFT, `194.6 tok/s` `bs=1` decode).
+- [**ZenQSA**](https://github.com/ZenCompute/ZenQSA) ([sgl-project/sglang#55960](https://github.com/sgl-project/sglang/pull/55960)) — companion in-place NVFP4 QSA sparse prefill CUDA kernel for Qwen4-35B-A3B on SM120/SM121 (`3.44×–3.90×` QSA speedup).
+- [**ZenMargin**](https://github.com/ZenCompute/ZenMargin) — residual two-limb NVFP4 activation decomposition enabling 10× lower quantization error on SM120 FP4 Tensor Cores.
+- [**ZenAttention**](https://github.com/ZenCompute/ZenAttention) — SM120 FP8-f16acc attention and rounded-P softmax normalization.
 
 ## License
 
