@@ -68,6 +68,11 @@ def _swizzle_blockscale_128x4(sf: torch.Tensor) -> torch.Tensor:
 def _quantize_nvfp4_weights(w_bf16: torch.Tensor):
     """Quantize [E, N, K] BF16 weights into canonical ModelOpt/CUTLASS NVFP4."""
     e, n, k = w_bf16.shape
+    # Quantization is independent per expert; chunk to keep temporary FP32 peak
+    # memory bounded on 16-24 GiB SM120 workstations.
+    if e > 16:
+        chunks = [_quantize_nvfp4_weights(part) for part in w_bf16.split(16)]
+        return tuple(torch.cat([chunk[i] for chunk in chunks], dim=0) for i in range(3))
     assert k % 16 == 0
     wf = w_bf16.float()
     amax_e = wf.abs().amax(dim=(1, 2)).clamp(min=1e-6)

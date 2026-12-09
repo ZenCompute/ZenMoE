@@ -293,6 +293,13 @@ def quantize_nvfp4_weights(
         ``(codes_u8 [E, N, K//2], sf_u8_linear [E, N, K//16], s2_fp32 [E])``
     """
     e, n, k = w_bf16.shape
+    # Quantization is independent per expert; chunk to keep temporary FP32 peak
+    # memory bounded on 16-24 GiB SM120 workstations.
+    if e > 16:
+        chunks = [quantize_nvfp4_weights(part) for part in w_bf16.split(16)]
+        return tuple(
+            torch.cat([chunk[i] for chunk in chunks], dim=0) for i in range(3)
+        )  # type: ignore[return-value]
     assert k % 16 == 0
     wf = w_bf16.float()
     amax_e = wf.abs().amax(dim=(1, 2)).clamp(min=1e-6)
