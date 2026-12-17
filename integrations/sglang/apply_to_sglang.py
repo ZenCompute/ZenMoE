@@ -54,7 +54,17 @@ def main() -> None:
     p_init = sglang_root / "python/sglang/kernels/ops/moe/__init__.py"
     txt = p_init.read_text()
     if "moe.nvfp4_moe_zen_sm120" not in txt:
-        reg = """
+        if "register_op(" in txt:
+            reg = """
+register_op(
+    "moe.nvfp4_moe_zen_sm120",
+    KernelBackend.JIT,
+    spec.CUDA_SM12X,
+    target="sglang.kernels.ops.moe.sm120_nvfp4_moe_zen:nvfp4_moe_zen",
+)
+"""
+        else:
+            reg = """
 register_kernel(
     KernelSpec(
         op="moe.nvfp4_moe_zen_sm120",
